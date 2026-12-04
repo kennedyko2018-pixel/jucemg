@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Consulta Juntas Comerciais</title>
+  <title>Consulta Juntas Comerciais — Modo Híbrido</title>
   <style>
     :root {
       --bg: #0a0a0a;
@@ -28,28 +28,29 @@
       min-height: 100vh;
       display: flex;
       justify-content: center;
-      padding: 32px 16px;
+      padding: 28px 16px;
     }
 
     .container {
       width: 100%;
-      max-width: 760px;
+      max-width: 780px;
       display: flex;
       flex-direction: column;
-      gap: 20px;
+      gap: 18px;
     }
 
     .card {
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 24px;
+      padding: 22px;
       box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
     }
 
     h1 { font-size: 1.45rem; font-weight: 700; margin-bottom: 4px; }
     h1 span { color: var(--accent); }
-    .sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 20px; }
+    h2 { font-size: 1rem; font-weight: 700; margin-bottom: 12px; }
+    .sub { color: var(--muted); font-size: 0.88rem; margin-bottom: 18px; }
 
     .grid {
       display: grid;
@@ -60,7 +61,7 @@
 
     label {
       display: block;
-      font-size: 0.8rem;
+      font-size: 0.78rem;
       font-weight: 600;
       color: var(--muted);
       margin-bottom: 6px;
@@ -89,8 +90,8 @@
       border: none;
       border-radius: 10px;
       font-weight: 700;
-      font-size: 0.95rem;
-      transition: background 0.2s, transform 0.1s;
+      font-size: 0.92rem;
+      transition: background 0.2s, transform 0.1s, border-color 0.2s;
     }
     button:active { transform: scale(0.98); }
 
@@ -98,17 +99,17 @@
       width: 100%;
       background: var(--accent);
       color: #000;
-      padding: 14px;
+      padding: 13px;
       margin-top: 16px;
     }
     .btn-primary:hover { background: var(--accent-hover); }
     .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
 
     .btn-sec {
-      background: #222;
+      background: #1f1f1f;
       color: var(--text);
       border: 1px solid var(--border);
-      padding: 0 14px;
+      padding: 10px 14px;
       white-space: nowrap;
     }
     .btn-sec:hover { border-color: var(--accent); color: var(--accent); }
@@ -119,17 +120,25 @@
       display: inline-block;
       padding: 5px 12px;
       border-radius: 999px;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       font-weight: 700;
       text-transform: uppercase;
-      margin-bottom: 12px;
+      margin-bottom: 10px;
     }
     .badge.pdf { background: rgba(34, 197, 94, 0.15); color: var(--ok); border: 1px solid var(--ok); }
     .badge.mais_recente { background: rgba(245, 158, 11, 0.15); color: var(--warn); border: 1px solid var(--warn); }
-    .badge.erro, .badge.captcha { background: rgba(239, 68, 68, 0.15); color: var(--err); border: 1px solid var(--err); }
-    .badge.info, .badge.aviso { background: rgba(255, 107, 0, 0.15); color: var(--accent); border: 1px solid var(--accent); }
+    .badge.erro { background: rgba(239, 68, 68, 0.15); color: var(--err); border: 1px solid var(--err); }
+    .badge.hibrido, .badge.info { background: rgba(255, 107, 0, 0.15); color: var(--accent); border: 1px solid var(--accent); }
 
-    .msg-resultado { font-size: 1rem; line-height: 1.5; margin-bottom: 14px; }
+    .msg-resultado { font-size: 0.95rem; line-height: 1.5; margin-bottom: 14px; color: #e5e7eb; }
+
+    .acoes-hibrido {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 8px;
+    }
+    .acoes-hibrido button { padding: 12px 10px; font-size: 0.85rem; }
 
     .pdf-frame {
       width: 100%;
@@ -140,6 +149,25 @@
       background: #fff;
     }
 
+    .hist-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      background: #0d0d0d;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+    .hist-info { font-size: 0.85rem; }
+    .hist-info strong { color: var(--accent); }
+    .hist-info span { color: var(--muted); display: block; font-size: 0.78rem; margin-top: 2px; }
+    .hist-acoes { display: flex; gap: 6px; align-items: center; }
+    .hist-acoes select { padding: 6px 8px; font-size: 0.78rem; width: auto; }
+    .hist-acoes button { padding: 6px 10px; font-size: 0.78rem; }
+
     details {
       margin-top: 14px;
       background: #0d0d0d;
@@ -147,32 +175,34 @@
       border-radius: 10px;
       padding: 10px 14px;
     }
-    summary { cursor: pointer; font-size: 0.85rem; color: var(--muted); font-weight: 600; }
+    summary { cursor: pointer; font-size: 0.82rem; color: var(--muted); font-weight: 600; }
     pre {
       margin-top: 10px;
-      font-size: 0.78rem;
+      font-size: 0.76rem;
       color: #d1d5db;
       white-space: pre-wrap;
       word-break: break-word;
-      max-height: 260px;
+      max-height: 220px;
       overflow-y: auto;
     }
 
-    @media (max-width: 600px) { .grid { grid-template-columns: 1fr; } }
+    @media (max-width: 620px) {
+      .grid, .acoes-hibrido { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <div class="card">
       <h1>Consulta <span>Via Única</span></h1>
-      <p class="sub">Pesquisa oculta via servidor Vercel — retorna o Contrato Social ou aviso de ato mais recente.</p>
+      <p class="sub">Busca oculta automática para portais abertos e Modo Assistido instantâneo para portais com CAPTCHA.</p>
 
       <div class="grid">
         <div class="full">
           <label for="estado">Estado / Junta Comercial</label>
           <div class="row-estado">
             <select id="estado"></select>
-            <button type="button" class="btn-sec" id="btnAddEstado">+ Novo</button>
+            <button type="button" class="btn-sec" id="btnAddEstado">+ Novo Estado</button>
           </div>
         </div>
 
@@ -198,11 +228,19 @@
     <div class="card" id="resultado">
       <div id="badgeStatus" class="badge"></div>
       <div id="msgResultado" class="msg-resultado"></div>
-      <div id="areaPdf"></div>
+      <div id="areaAcao"></div>
       <details id="boxDebug" style="display:none;">
-        <summary>Ver diagnóstico técnico (útil se o portal mudar algum campo)</summary>
+        <summary>Ver detalhes do retorno</summary>
         <pre id="textoDebug"></pre>
       </details>
+    </div>
+
+    <div class="card" id="cardHistorico" style="display:none;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h2 style="margin:0;">Histórico de Consultas</h2>
+        <button type="button" class="btn-sec" id="btnLimparHist" style="padding:6px 10px; font-size:0.78rem;">Limpar</button>
+      </div>
+      <div id="listaHistorico"></div>
     </div>
   </div>
 
@@ -215,6 +253,7 @@
     ];
 
     let estados = JSON.parse(localStorage.getItem('juntas_estados') || 'null') || PADRAO;
+    let historico = JSON.parse(localStorage.getItem('juntas_historico') || '[]');
 
     const selEstado = document.getElementById('estado');
     const inpUrl = document.getElementById('urlPortal');
@@ -224,11 +263,11 @@
     const cardRes = document.getElementById('resultado');
     const badge = document.getElementById('badgeStatus');
     const msgRes = document.getElementById('msgResultado');
-    const areaPdf = document.getElementById('areaPdf');
+    const areaAcao = document.getElementById('areaAcao');
     const boxDebug = document.getElementById('boxDebug');
     const textoDebug = document.getElementById('textoDebug');
 
-    function renderEstados(indexSelecionado = 0) {
+    function renderEstados(idx = 0) {
       selEstado.innerHTML = '';
       estados.forEach((item, i) => {
         const opt = document.createElement('option');
@@ -236,8 +275,8 @@
         opt.textContent = item.sigla;
         selEstado.appendChild(opt);
       });
-      selEstado.value = indexSelecionado;
-      inpUrl.value = estados[indexSelecionado]?.url || '';
+      selEstado.value = idx;
+      inpUrl.value = estados[idx]?.url || '';
     }
 
     selEstado.addEventListener('change', () => {
@@ -254,10 +293,88 @@
       renderEstados(estados.length - 1);
     });
 
+    function copiarTexto(texto, botao, labelOriginal) {
+      navigator.clipboard.writeText(texto).then(() => {
+        if (botao) {
+          botao.textContent = '✓ Copiado!';
+          setTimeout(() => { botao.textContent = labelOriginal; }, 1600);
+        }
+      });
+    }
+
+    function abrirJanelaLateral(url) {
+      const w = Math.min(960, Math.floor(screen.width * 0.62));
+      const h = Math.floor(screen.height * 0.88);
+      const left = screen.width - w - 20;
+      window.open(url, 'portal_junta', `width=${w},height=${h},left=${left},top=30,resizable=yes,scrollbars=yes`);
+    }
+
+    function salvarHistorico(estadoNome, url, protocolo, chave, statusInicial) {
+      historico.unshift({
+        id: Date.now(),
+        estado: estadoNome,
+        url,
+        protocolo,
+        chave,
+        status: statusInicial,
+        data: new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })
+      });
+      historico = historico.slice(0, 20);
+      localStorage.setItem('juntas_historico', JSON.stringify(historico));
+      renderHistorico();
+    }
+
+    function renderHistorico() {
+      const card = document.getElementById('cardHistorico');
+      const lista = document.getElementById('listaHistorico');
+      if (!historico.length) { card.style.display = 'none'; return; }
+      card.style.display = 'block';
+      lista.innerHTML = '';
+
+      historico.forEach((item, idx) => {
+        const div = document.createElement('div');
+        div.className = 'hist-item';
+        div.innerHTML = `
+          <div class="hist-info">
+            <strong>${item.estado}</strong> • Prot: ${item.protocolo}
+            <span>Chave: ${item.chave} • ${item.data}</span>
+          </div>
+          <div class="hist-acoes">
+            <select data-idx="${idx}">
+              <option value="Pendente" ${item.status === 'Pendente' ? 'selected' : ''}>Pendente</option>
+              <option value="Contrato Atual" ${item.status === 'Contrato Atual' ? 'selected' : ''}>Contrato Atual</option>
+              <option value="Mais Recente" ${item.status === 'Mais Recente' ? 'selected' : ''}>Mais Recente</option>
+            </select>
+            <button type="button" class="btn-sec" data-copy="${item.protocolo}">Prot.</button>
+            <button type="button" class="btn-sec" data-copy="${item.chave}">Chave</button>
+          </div>
+        `;
+        lista.appendChild(div);
+      });
+
+      lista.querySelectorAll('select').forEach(sel => {
+        sel.addEventListener('change', (e) => {
+          historico[e.target.dataset.idx].status = e.target.value;
+          localStorage.setItem('juntas_historico', JSON.stringify(historico));
+        });
+      });
+
+      lista.querySelectorAll('button[data-copy]').forEach(btn => {
+        btn.addEventListener('click', () => copiarTexto(btn.dataset.copy, btn, btn.textContent));
+      });
+    }
+
+    document.getElementById('btnLimparHist').addEventListener('click', () => {
+      historico = [];
+      localStorage.removeItem('juntas_historico');
+      renderHistorico();
+    });
+
     btnPesq.addEventListener('click', async () => {
       const url = inpUrl.value.trim();
       const protocolo = inpProto.value.trim();
       const chave = inpChave.value.trim();
+      const estadoNome = estados[selEstado.value]?.sigla || 'Portal';
 
       if (!url || !protocolo || !chave) {
         alert('Preencha o Link, o Número de Protocolo e a Chave Aleatória.');
@@ -265,9 +382,9 @@
       }
 
       btnPesq.disabled = true;
-      btnPesq.textContent = 'Buscando na Junta Comercial...';
+      btnPesq.textContent = 'Consultando...';
       cardRes.style.display = 'none';
-      areaPdf.innerHTML = '';
+      areaAcao.innerHTML = '';
       boxDebug.style.display = 'none';
 
       try {
@@ -276,16 +393,14 @@
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ url, protocolo, chave })
         });
-
         const data = await resp.json();
-        cardRes.style.display = 'block';
 
+        cardRes.style.display = 'block';
         const titulos = {
           pdf: 'Contrato Encontrado',
           mais_recente: 'Existe Mais Recente',
           erro: 'Erro / Não Encontrado',
-          captcha: 'Bloqueio por CAPTCHA',
-          aviso: 'Aviso do Portal',
+          hibrido: 'Modo Assistido (CAPTCHA)',
           info: 'Retorno do Portal'
         };
 
@@ -293,19 +408,33 @@
         badge.textContent = titulos[data.tipo] || 'Resultado';
         msgRes.textContent = data.mensagem || '';
 
-        if (data.tipo === 'pdf' && data.arquivoBase64) {
+        if (data.tipo === 'hibrido') {
+          copiarTexto(protocolo);
+          salvarHistorico(estadoNome, url, protocolo, chave, 'Pendente');
+          areaAcao.innerHTML = `
+            <div class="acoes-hibrido">
+              <button type="button" class="btn-primary" style="margin:0;" id="btnAbrirPortal">1. Abrir Portal</button>
+              <button type="button" class="btn-sec" id="btnCopProto">2. Copiar Protocolo</button>
+              <button type="button" class="btn-sec" id="btnCopChave">3. Copiar Chave</button>
+            </div>
+          `;
+          document.getElementById('btnAbrirPortal').addEventListener('click', () => abrirJanelaLateral(url));
+          document.getElementById('btnCopProto').addEventListener('click', (e) => copiarTexto(protocolo, e.target, '2. Copiar Protocolo'));
+          document.getElementById('btnCopChave').addEventListener('click', (e) => copiarTexto(chave, e.target, '3. Copiar Chave'));
+        } else if (data.tipo === 'pdf' && data.arquivoBase64) {
+          salvarHistorico(estadoNome, url, protocolo, chave, 'Contrato Atual');
           const bin = atob(data.arquivoBase64);
           const bytes = new Uint8Array(bin.length);
           for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-          const blob = new Blob([bytes], { type: 'application/pdf' });
-          const blobUrl = URL.createObjectURL(blob);
-
-          areaPdf.innerHTML = `
+          const blobUrl = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+          areaAcao.innerHTML = `
             <a href="${blobUrl}" download="${data.nomeArquivo || 'contrato.pdf'}">
               <button type="button" class="btn-primary" style="margin-top:0;">Baixar Contrato Social (PDF)</button>
             </a>
             <iframe class="pdf-frame" src="${blobUrl}"></iframe>
           `;
+        } else {
+          salvarHistorico(estadoNome, url, protocolo, chave, data.tipo === 'mais_recente' ? 'Mais Recente' : 'Pendente');
         }
 
         if (data.debug) {
@@ -316,7 +445,7 @@
         cardRes.style.display = 'block';
         badge.className = 'badge erro';
         badge.textContent = 'Falha na Requisição';
-        msgRes.textContent = 'Erro ao chamar /api/consultar. Verifique se o deploy no Vercel concluiu.';
+        msgRes.textContent = 'Erro ao conectar em /api/consultar.';
       } finally {
         btnPesq.disabled = false;
         btnPesq.textContent = 'Pesquisar';
@@ -324,6 +453,7 @@
     });
 
     renderEstados(0);
+    renderHistorico();
   </script>
 </body>
 </html>
