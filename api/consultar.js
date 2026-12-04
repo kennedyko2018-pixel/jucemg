@@ -31,4 +31,153 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({
         ok: true,
         tipo: 'hibrido',
-        protecao: temTurnstile ?
+        protecao: temTurnstile ? 'Cloudflare Turnstile' : 'reCAPTCHA / hCaptcha',
+        mensagem: `Este portal exige verificação humana (${temTurnstile ? 'Cloudflare Turnstile' : 'CAPTCHA'}). Modo Assistido ativado abaixo.`
+      });
+    }
+
+    // 2. Se não houver CAPTCHA, tenta a consulta 100% oculta
+    const setCookies = typeof getRes.headers.getSetCookie === 'function'
+      ? getRes.headers.getSetCookie()
+      : (getRes.headers.get('set-cookie') ? [getRes.headers.get('set-cookie')] : []);
+    const cookieHeader = setCookies.map(c => c.split(';')[0]).join('; ');
+
+    const viewStateMatch = htmlInicial.match(/name=["']javax\.faces\.ViewState["'][^>]*value=["']([^"']+)["']/i)
+      || htmlInicial.match(/value=["']([^"']+)["'][^>]*name=["']javax\.faces\.ViewState["']/i);
+    const viewState = viewStateMatch ? viewStateMatch[1] : '';
+
+    const forms = htmlInicial.match(/<form[\s\S]*?<\/form>/gi) || [];
+    const formAlvo = forms.find(f => /protocolo|chave|viaUnica|validacao/i.test(f) && /<input[^>]*type=["']text["']/i.test(f))
+      || forms.find(f => /<input[^>]*type=["']text["']/i.test(f))
+      || forms[0] || '';
+
+    const formNameMatch = formAlvo.match(/<form[^>]*\b(?:name|id)=["']([^"']+)["']/i);
+    const formName = formNameMatch ? formNameMatch[1] : '';
+
+    const actionMatch = formAlvo.match(/<form[^>]*\baction=["']([^"']+)["']/i);
+    const postUrl = actionMatch ? new URL(actionMatch[1], getRes.url).toString() : getRes.url;
+
+    const inputTags = formAlvo.match(/<(?:input|button)[^>]*>/gi) || [];
+    const camposTexto = [];
+    const camposOcultos = {};
+    let campoProtocolo = '';
+    let campoChave = '';
+    let botaoSubmit = { name: '', value: '' };
+
+    for (const tag of inputTags) {
+      const nameM = tag.match(/\bname=["']([^"']+)["']/i);
+      const idM = tag.match(/\bid=["']([^"']+)["']/i);
+      const typeM = tag.match(/\btype=["']([^"']+)["']/i);
+      const valM = tag.match(/\bvalue=["']([^"']*)["']/i);
+
+      const name = nameM ? nameM[1] : (idM ? idM[1] : '');
+      const type = typeM ? typeM[1].toLowerCase() : (tag.toLowerCase().startsWith('<button') ? 'submit' : 'text');
+      const value = valM ? valM[1] : '';
+
+      if (!name) continue;
+
+      if (type === 'hidden') {
+        camposOcultos[name] = value;
+      } else if (type === 'submit' || (tag.toLowerCase().startsWith('<button') && type !== 'reset')) {
+        if (!botaoSubmit.name || /pesquis|busc|valid|consult|baix|confirm/i.test(name + ' ' + value)) {
+          botaoSubmit = { name, value: value || 'Pesquisar' };
+        }
+      } else if (type === 'text' || type === 'search' || type === 'number') {
+        camposTexto.push(name);
+        if (/protocol/i.test(name)) campoProtocolo = name;
+        if (/chave|codigo|aleator|hash|token/i.test(name)) campoChave = name;
+      }
+    }
+
+    if (!campoProtocolo && camposTexto[0]) campoProtocolo = camposTexto[0];
+    if (!campoChave && camposTexto[1]) campoChave = camposTexto[1];
+
+    if (!campoProtocolo) {
+      return res.status(200).json({
+        ok: true,
+        tipo: 'hibrido',
+        protecao: 'Formulário dinâmico / JavaScript',
+        mensagem: 'Este portal carrega os campos via JavaScript. Modo Assistido ativado abaixo.'
+      });
+    }
+
+    const params = new URLSearchParams();
+    if (formName) params.append(formName, formName);
+    for (const [k, v] of Object.entries(camposOcultos)) params.append(k, v);
+    params.set(campoProtocolo, protocolo.trim());
+    if (campoChave) params.set(campoChave, chave.trim());
+    if (viewState) params.set('javax.faces.ViewState', viewState);
+    if (botaoSubmit.name) params.set(botaoSubmit.name, botaoSubmit.value);
+
+    const postRes = await fetch(postUrl, {
+      method: 'POST',
+      headers: {
+        ...headersBase,
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'Cookie': cookieHeader,
+        'Referer': getRes.url,
+        'Origin': new URL(getRes.url).origin
+      },
+      body: params.toString(),
+      redirect: 'follow'
+    });
+
+    const contentType = (postRes.headers.get('content-type') || '').toLowerCase();
+
+    if (contentType.includes('application/pdf') || contentType.includes('application/octet-stream')) {
+      const buffer = Buffer.from(await postRes.arrayBuffer());
+      return res.status(200).json({
+        ok: true,
+        tipo: 'pdf',
+        mensagem: 'Contrato Social encontrado e baixado com sucesso!',
+        arquivoBase64: buffer.toString('base64'),
+        nomeArquivo: `contrato_${protocolo.replace(/\D/g, '') || 'junta'}.pdf`
+      });
+    }
+
+    const htmlResposta = await postRes.text();
+    const textoLimpo = limparHtml(htmlResposta);
+
+    const existeMaisRecente = /mais recente|novo ato|arquivamento posterior|altera[çc][ãa]o posterior|substitu[íi]d[oa]|n[ãa]o [ée] o mais atual/i.test(textoLimpo);
+    const naoEncontrado = /n[ãa]o encontrado|inv[áa]lid[oa]|incorret[oa]|nenhum registro|dados n[ãa]o conferem/i.test(textoLimpo);
+
+    let tipo = 'info';
+    let mensagem = 'Consulta concluída. Verifique o retorno abaixo.';
+
+    if (existeMaisRecente) {
+      tipo = 'mais_recente';
+      mensagem = 'Atenção: O portal indicou que existe um contrato ou ato mais recente.';
+    } else if (naoEncontrado) {
+      tipo = 'erro';
+      mensagem = 'Protocolo ou Chave Aleatória não encontrados ou inválidos.';
+    }
+
+    return res.status(200).json({
+      ok: !naoEncontrado,
+      tipo,
+      mensagem,
+      debug: {
+        statusHttp: postRes.status,
+        trechoResposta: textoLimpo.slice(0, 900)
+      }
+    });
+
+  } catch (err) {
+    return res.status(200).json({
+      ok: true,
+      tipo: 'hibrido',
+      protecao: 'Conexão bloqueada pelo servidor',
+      mensagem: 'O portal não permitiu consulta direta do servidor. Modo Assistido ativado abaixo.'
+    });
+  }
+};
+
+function limparHtml(html) {
+  return html
+    .replace(/<script[\s\S]*?<\/script>/gi, ' ')
+    .replace(/<style[\s\S]*?<\/style>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
