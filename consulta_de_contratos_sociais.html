@@ -1,0 +1,1669 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Consulta de Contratos Sociais — Juntas Comerciais</title>
+  <style>
+    /* ==========================================================================
+       DESIGN TOKENS & RESET
+       ========================================================================== */
+    :root {
+      --bg-base: #000000;
+      --bg-card: #121212;
+      --bg-card-elevated: #181818;
+      --bg-input: #0a0a0a;
+      --border-subtle: #262626;
+      --border-focus: #ff6b00;
+      --accent: #ff6b00;
+      --accent-hover: #ff8533;
+      --accent-soft: rgba(255, 107, 0, 0.14);
+      --text-primary: #f5f5f5;
+      --text-secondary: #a3a3a3;
+      --text-muted: #737373;
+
+      /* Status colors */
+      --status-pending-bg: rgba(163, 163, 163, 0.14);
+      --status-pending-text: #d4d4d4;
+      --status-pending-border: #404040;
+
+      --status-ok-bg: rgba(34, 197, 94, 0.14);
+      --status-ok-text: #4ade80;
+      --status-ok-border: rgba(34, 197, 94, 0.35);
+
+      --status-newer-bg: rgba(245, 158, 11, 0.16);
+      --status-newer-text: #fbbf24;
+      --status-newer-border: rgba(245, 158, 11, 0.4);
+
+      --danger: #ef4444;
+      --danger-soft: rgba(239, 68, 68, 0.14);
+
+      --radius-lg: 18px;
+      --radius-md: 14px;
+      --radius-sm: 10px;
+      --shadow-card: 0 12px 32px rgba(0, 0, 0, 0.55);
+      --transition: 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      background-color: var(--bg-base);
+      /* Padrão sutil de micro-bolinhas / halftone */
+      background-image: radial-gradient(rgba(255, 255, 255, 0.065) 1px, transparent 1px);
+      background-size: 16px 16px;
+      color: var(--text-primary);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    /* ==========================================================================
+       LAYOUT PRINCIPAL
+       ========================================================================== */
+    .container {
+      width: 100%;
+      max-width: 920px;
+      margin: 0 auto;
+      padding: 24px 16px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    /* Cabeçalho */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding-bottom: 4px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .brand-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, var(--accent), #cc5500);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #000;
+      box-shadow: 0 6px 20px rgba(255, 107, 0, 0.3);
+      flex-shrink: 0;
+    }
+
+    .brand-text h1 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+    }
+
+    .brand-text p {
+      font-size: 0.875rem;
+      color: var(--text-secondary);
+    }
+
+    .badge-local {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      font-size: 0.78rem;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .badge-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 8px rgba(34, 197, 94, 0.7);
+    }
+
+    /* Cartões */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 22px;
+      box-shadow: var(--shadow-card);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .step-badge {
+      width: 24px;
+      height: 24px;
+      border-radius: 8px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.8rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* ==========================================================================
+       CONTROLES DE FORMULÁRIO E BOTÕES
+       ========================================================================== */
+    label {
+      display: block;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 7px;
+      letter-spacing: 0.01em;
+    }
+
+    input[type="text"],
+    input[type="url"],
+    select {
+      width: 100%;
+      background: var(--bg-input);
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      font-size: 0.95rem;
+      font-family: inherit;
+      outline: none;
+      transition: border-color var(--transition), box-shadow var(--transition);
+    }
+
+    input[type="text"]:focus,
+    input[type="url"]:focus,
+    select:focus {
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 3px rgba(255, 107, 0, 0.18);
+    }
+
+    input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 11px 16px;
+      border-radius: var(--radius-md);
+      font-size: 0.9rem;
+      font-weight: 600;
+      font-family: inherit;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: all var(--transition);
+      text-decoration: none;
+      white-space: nowrap;
+      user-select: none;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #000000;
+      box-shadow: 0 6px 20px rgba(255, 107, 0, 0.28);
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+      box-shadow: 0 8px 24px rgba(255, 107, 0, 0.4);
+    }
+
+    .btn-secondary {
+      background: var(--bg-card-elevated);
+      color: var(--text-primary);
+      border-color: var(--border-subtle);
+    }
+
+    .btn-secondary:hover {
+      border-color: #404040;
+      background: #202020;
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--text-secondary);
+      border-color: transparent;
+      padding: 8px 12px;
+      font-size: 0.84rem;
+    }
+
+    .btn-ghost:hover {
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-primary);
+    }
+
+    .btn-danger-ghost {
+      background: transparent;
+      color: var(--text-muted);
+      border-color: transparent;
+      padding: 8px 10px;
+      font-size: 0.84rem;
+    }
+
+    .btn-danger-ghost:hover {
+      background: var(--danger-soft);
+      color: var(--danger);
+    }
+
+    .btn-sm {
+      padding: 8px 12px;
+      font-size: 0.82rem;
+      border-radius: var(--radius-sm);
+    }
+
+    .btn-lg {
+      width: 100%;
+      padding: 14px 20px;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    /* ==========================================================================
+       SEÇÃO 1: ESTADO E PORTAL
+       ========================================================================== */
+    .state-row {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .portal-url-bar {
+      margin-top: 12px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 10px 14px;
+      flex-wrap: wrap;
+    }
+
+    .portal-url-link {
+      flex: 1;
+      min-width: 200px;
+      color: var(--accent);
+      font-size: 0.84rem;
+      text-decoration: none;
+      word-break: break-all;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .portal-url-link:hover {
+      text-decoration: underline;
+      color: var(--accent-hover);
+    }
+
+    .portal-url-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Painel inline de adicionar estado */
+    .add-state-panel {
+      margin-top: 16px;
+      padding: 18px;
+      background: var(--bg-input);
+      border: 1px dashed #383838;
+      border-radius: var(--radius-md);
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+      animation: fadeIn 0.2s ease;
+    }
+
+    .add-state-panel.open {
+      display: flex;
+    }
+
+    .add-state-grid {
+      display: grid;
+      grid-template-columns: 110px 1fr;
+      gap: 12px;
+    }
+
+    .add-state-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* ==========================================================================
+       SEÇÃO 2: FORMULÁRIO DE PESQUISA
+       ========================================================================== */
+    .search-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 8px;
+      align-items: stretch;
+    }
+
+    .input-wrap {
+      position: relative;
+      flex: 1;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-wrap input {
+      padding-right: 68px;
+    }
+
+    .input-inline-actions {
+      position: absolute;
+      right: 8px;
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .icon-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all var(--transition);
+    }
+
+    .icon-btn:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-primary);
+    }
+
+    .field-error {
+      font-size: 0.78rem;
+      color: var(--danger);
+      margin-top: 6px;
+      display: none;
+    }
+
+    .field-error.visible {
+      display: block;
+    }
+
+    /* Barra de Acesso Rápido Pós-Clique */
+    .quick-bar {
+      margin-top: 18px;
+      padding: 16px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, rgba(255, 107, 0, 0.12), rgba(255, 107, 0, 0.04));
+      border: 1px solid rgba(255, 107, 0, 0.35);
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      animation: fadeIn 0.25s ease;
+    }
+
+    .quick-bar.visible {
+      display: flex;
+    }
+
+    .quick-bar-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .quick-bar-title {
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--accent-hover);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .quick-bar-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .btn-quick {
+      padding: 14px 16px;
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      cursor: pointer;
+      transition: all var(--transition);
+      text-align: left;
+    }
+
+    .btn-quick:hover {
+      border-color: var(--accent);
+      background: var(--bg-card-elevated);
+    }
+
+    .btn-quick-label {
+      font-size: 0.88rem;
+      font-weight: 700;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn-quick-value {
+      font-size: 0.84rem;
+      color: var(--text-secondary);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      word-break: break-all;
+    }
+
+    /* ==========================================================================
+       SEÇÃO 3: HISTÓRICO DE CONSULTAS
+       ========================================================================== */
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .history-empty {
+      text-align: center;
+      padding: 36px 16px;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      border: 1px dashed var(--border-subtle);
+      border-radius: var(--radius-md);
+    }
+
+    .history-item {
+      background: var(--bg-card-elevated);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: border-color var(--transition);
+    }
+
+    .history-item:hover {
+      border-color: #363636;
+    }
+
+    .history-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .history-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .uf-tag {
+      padding: 3px 9px;
+      border-radius: 7px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+
+    .history-time {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .history-codes {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+    }
+
+    .code-box {
+      background: var(--bg-input);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      padding: 9px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .code-info {
+      min-width: 0;
+    }
+
+    .code-label {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      display: block;
+    }
+
+    .code-val {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.86rem;
+      color: var(--text-primary);
+      word-break: break-all;
+    }
+
+    .history-controls {
+      display: grid;
+      grid-template-columns: 220px 1fr auto;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .status-select {
+      padding: 9px 12px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+    }
+
+    .status-pendente {
+      background: var(--status-pending-bg) !important;
+      color: var(--status-pending-text) !important;
+      border-color: var(--status-pending-border) !important;
+    }
+
+    .status-atual {
+      background: var(--status-ok-bg) !important;
+      color: var(--status-ok-text) !important;
+      border-color: var(--status-ok-border) !important;
+    }
+
+    .status-recente {
+      background: var(--status-newer-bg) !important;
+      color: var(--status-newer-text) !important;
+      border-color: var(--status-newer-border) !important;
+    }
+
+    .obs-input {
+      padding: 9px 12px !important;
+      font-size: 0.84rem !important;
+      border-radius: var(--radius-sm) !important;
+    }
+
+    .history-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Confirmação inline (sem window.confirm) */
+    .inline-confirm {
+      display: none;
+      align-items: center;
+      gap: 8px;
+      background: var(--danger-soft);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      padding: 6px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      color: #fca5a5;
+    }
+
+    .inline-confirm.open {
+      display: inline-flex;
+    }
+
+    /* ==========================================================================
+       RODAPÉ E TOAST
+       ========================================================================== */
+    .footer-note {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      padding: 8px 12px;
+      line-height: 1.6;
+    }
+
+    .toast-container {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 9999;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      width: calc(100% - 32px);
+      max-width: 480px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: #1c1c1c;
+      color: var(--text-primary);
+      border: 1px solid var(--border-subtle);
+      border-left: 4px solid var(--accent);
+      padding: 13px 16px;
+      border-radius: var(--radius-md);
+      font-size: 0.88rem;
+      font-weight: 500;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      animation: slideUp 0.22s ease;
+      pointer-events: auto;
+    }
+
+    .toast.toast-error {
+      border-left-color: var(--danger);
+    }
+
+    .toast.toast-success {
+      border-left-color: #22c55e;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(-4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* ==========================================================================
+       RESPONSIVIDADE
+       ========================================================================== */
+    @media (max-width: 720px) {
+      .search-grid,
+      .quick-bar-buttons,
+      .add-state-grid,
+      .history-controls {
+        grid-template-columns: 1fr;
+      }
+
+      .state-row {
+        grid-template-columns: 1fr;
+      }
+
+      .card {
+        padding: 18px 16px;
+      }
+
+      .history-actions {
+        justify-content: flex-end;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Cabeçalho -->
+    <header class="header">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+            <line x1="16" y1="13" x2="8" y2="13"/>
+            <line x1="16" y1="17" x2="8" y2="17"/>
+            <polyline points="10 9 9 9 8 9"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>Consulta de Contratos Sociais</h1>
+          <p>Painel operacional rápido para Juntas Comerciais</p>
+        </div>
+      </div>
+      <div class="badge-local" title="Todos os dados ficam salvos apenas no seu navegador">
+        <span class="badge-dot"></span>
+        <span>100% Local • Sem Extensões</span>
+      </div>
+    </header>
+
+    <!-- Seção 1: Seletor de Estado e Link do Portal -->
+    <section class="card" aria-labelledby="sec-portal-title">
+      <div class="card-header">
+        <h2 class="card-title" id="sec-portal-title">
+          <span class="step-badge">1</span>
+          Estado e Link do Portal
+        </h2>
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-toggle-add-state">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="12" y1="5" x2="12" y2="19"/>
+            <line x1="5" y1="12" x2="19" y2="12"/>
+          </svg>
+          Adicionar Estado / Link
+        </button>
+      </div>
+
+      <div class="state-row">
+        <div>
+          <label for="state-select">Junta Comercial selecionada</label>
+          <select id="state-select" aria-label="Selecione o Estado e a Junta Comercial"></select>
+        </div>
+        <div id="custom-state-delete-wrap" style="display: none; padding-top: 24px;">
+          <button type="button" class="btn btn-danger-ghost btn-sm" id="btn-delete-state" title="Excluir estado customizado">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="3 6 5 6 21 6"/>
+              <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+              <path d="M10 11v6"/>
+              <path d="M14 11v6"/>
+            </svg>
+            Excluir
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra com link clicável e editável -->
+      <div class="portal-url-bar">
+        <a href="#" target="_blank" rel="noopener noreferrer" class="portal-url-link" id="portal-url-display">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink: 0;">
+            <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+            <polyline points="15 3 21 3 21 9"/>
+            <line x1="10" y1="14" x2="21" y2="3"/>
+          </svg>
+          <span id="portal-url-text"></span>
+        </a>
+        <div class="portal-url-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-edit-url" title="Editar link deste estado">
+            Editar Link
+          </button>
+        </div>
+      </div>
+
+      <!-- Edição rápida da URL do estado selecionado -->
+      <div class="add-state-panel" id="edit-url-panel">
+        <div>
+          <label for="edit-url-input">Editar URL do portal selecionado</label>
+          <input type="url" id="edit-url-input" placeholder="https://..." />
+        </div>
+        <div class="add-state-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-cancel-edit-url">Cancelar</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-save-edit-url">Salvar Link</button>
+        </div>
+      </div>
+
+      <!-- Formulário inline para adicionar novo estado -->
+      <div class="add-state-panel" id="add-state-panel">
+        <div class="add-state-grid">
+          <div>
+            <label for="new-state-uf">Sigla (UF)</label>
+            <input type="text" id="new-state-uf" maxlength="4" placeholder="Ex: SP" />
+          </div>
+          <div>
+            <label for="new-state-name">Nome da Junta Comercial</label>
+            <input type="text" id="new-state-name" placeholder="Ex: JUCESP" />
+          </div>
+        </div>
+        <div>
+          <label for="new-state-url">Link do Portal de Consulta</label>
+          <input type="url" id="new-state-url" placeholder="https://..." />
+        </div>
+        <div class="add-state-actions">
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-cancel-add-state">Cancelar</button>
+          <button type="button" class="btn btn-primary btn-sm" id="btn-save-state">Salvar Estado</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Seção 2: Formulário de Pesquisa -->
+    <section class="card" aria-labelledby="sec-search-title">
+      <div class="card-header">
+        <h2 class="card-title" id="sec-search-title">
+          <span class="step-badge">2</span>
+          Dados da Consulta
+        </h2>
+        <button type="button" class="btn btn-ghost btn-sm" id="btn-clear-form">Limpar campos</button>
+      </div>
+
+      <form id="search-form" novalidate>
+        <div class="search-grid">
+          <!-- Campo Número de Protocolo -->
+          <div>
+            <label for="input-protocolo">Número de Protocolo</label>
+            <div class="input-group">
+              <div class="input-wrap">
+                <input
+                  type="text"
+                  id="input-protocolo"
+                  placeholder="Ex: 24/123456-7"
+                  autocomplete="off"
+                />
+                <div class="input-inline-actions">
+                  <button type="button" class="icon-btn" id="btn-paste-protocolo" title="Colar da área de transferência">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+                      <rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
+                    </svg>
+                  </button>
+                  <button type="button" class="icon-btn" id="btn-clear-protocolo" title="Limpar campo">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <line x1="18" y1="6" x2="6" y2="18"/>
+                      <line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-protocolo" title="Copiar Protocolo">
+                Copiar
+              </button>
+            </div>
+            <p class="field-error" id="err-protocolo">Informe o número de protocolo.</p>
+          </div>
+
+          <!-- Campo Chave Aleatória -->
+          <div>
+            <label for="input-chave">Chave Aleatória</label>
+            <div class="input-group">
+              <div class="input-wrap">
+                <input
+                  type="text"
+                  id="input-chave"
+                  placeholder="Ex: A1B2-C3D4-E5F6"
+                  autocomplete="off"
+                />
+                <div class="input-inline-actions">
+                  <button type="button" class="icon-btn" id="btn-paste-chave" title="Colar da área de transferência">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+                      <rect x="8" y="2" width="8" height="4" rx="1" ry="1"/>
+                    </svg>
+                  </button>
+                  <button type="button" class="icon-btn" id="btn-clear-chave" title="Limpar campo">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <line x1="18" y1="6" x2="6" y2="18"/>
+                      <line x1="6" y1="6" x2="18" y2="18"/>
+                    </svg>
+                  </button>
+                </div>
+              </div>
+              <button type="button" class="btn btn-secondary btn-sm" id="btn-copy-chave" title="Copiar Chave Aleatória">
+                Copiar
+              </button>
+            </div>
+            <p class="field-error" id="err-chave">Informe a chave aleatória.</p>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg" id="btn-pesquisar">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"/>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          Pesquisar no Portal
+        </button>
+      </form>
+
+      <!-- Barra de acesso rápido pós-clique -->
+      <div class="quick-bar" id="quick-bar" aria-live="polite">
+        <div class="quick-bar-header">
+          <span class="quick-bar-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>
+            </svg>
+            Acesso Rápido — Cole na janela do portal
+          </span>
+          <button type="button" class="btn btn-ghost btn-sm" id="btn-reopen-current">
+            Reabrir janela
+          </button>
+        </div>
+        <div class="quick-bar-buttons">
+          <button type="button" class="btn-quick" id="quick-copy-protocolo">
+            <span class="btn-quick-label">1. Copiar Protocolo</span>
+            <span class="btn-quick-value" id="quick-val-protocolo"></span>
+          </button>
+          <button type="button" class="btn-quick" id="quick-copy-chave">
+            <span class="btn-quick-label">2. Copiar Chave Aleatória</span>
+            <span class="btn-quick-value" id="quick-val-chave"></span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Seção 3: Histórico e Controle de Resultados -->
+    <section class="card" aria-labelledby="sec-history-title">
+      <div class="card-header">
+        <h2 class="card-title" id="sec-history-title">
+          <span class="step-badge">3</span>
+          Histórico e Controle de Resultados
+        </h2>
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+          <div class="inline-confirm" id="clear-history-confirm">
+            <span>Limpar tudo?</span>
+            <button type="button" class="btn btn-sm" style="background: var(--danger); color: #fff; padding: 5px 10px;" id="btn-confirm-clear">Sim</button>
+            <button type="button" class="btn btn-ghost btn-sm" style="padding: 5px 8px;" id="btn-cancel-clear">Não</button>
+          </div>
+          <button type="button" class="btn btn-danger-ghost btn-sm" id="btn-clear-history">
+            Limpar histórico
+          </button>
+        </div>
+      </div>
+
+      <div class="history-list" id="history-list">
+        <!-- Itens renderizados via JavaScript -->
+      </div>
+    </section>
+
+    <!-- Nota técnica discreta no rodapé -->
+    <footer class="footer-note">
+      Nota técnica: por bloqueio de segurança dos navegadores (CORS) em portais <strong>.gov.br</strong>, este painel abre a página oficial diretamente com cópia automática para agilizar o preenchimento sem precisar de extensões ou servidores.
+    </footer>
+  </div>
+
+  <!-- Container de notificações Toast -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ========================================================================
+         CHAVES DE ARMAZENAMENTO E ESTADO PADRÃO
+         ======================================================================== */
+      const STORAGE_KEYS = {
+        STATES: 'junta_panel_states_v1',
+        SELECTED_STATE: 'junta_panel_selected_v1',
+        HISTORY: 'junta_panel_history_v1'
+      };
+
+      const DEFAULT_STATES = [
+        {
+          id: 'mg-jucemg',
+          uf: 'MG',
+          name: 'JUCEMG',
+          url: 'https://portalservicos.jucemg.mg.gov.br/Portal/pages/imagemProcesso/validacaoDownloadViaUnica.jsf',
+          isDefault: true
+        }
+      ];
+
+      let states = loadJSON(STORAGE_KEYS.STATES, DEFAULT_STATES);
+      if (!Array.isArray(states) || states.length === 0) {
+        states = [...DEFAULT_STATES];
+      }
+
+      let selectedStateId = localStorage.getItem(STORAGE_KEYS.SELECTED_STATE) || states[0].id;
+      if (!states.some((s) => s.id === selectedStateId)) {
+        selectedStateId = states[0].id;
+      }
+
+      let historyItems = loadJSON(STORAGE_KEYS.HISTORY, []);
+      if (!Array.isArray(historyItems)) {
+        historyItems = [];
+      }
+
+      // Guarda a última consulta ativa para a barra de acesso rápido
+      let activeSearch = null;
+
+      /* ========================================================================
+         ELEMENTOS DO DOM
+         ======================================================================== */
+      const el = {
+        stateSelect: document.getElementById('state-select'),
+        customDeleteWrap: document.getElementById('custom-state-delete-wrap'),
+        btnDeleteState: document.getElementById('btn-delete-state'),
+        portalUrlDisplay: document.getElementById('portal-url-display'),
+        portalUrlText: document.getElementById('portal-url-text'),
+
+        btnToggleAddState: document.getElementById('btn-toggle-add-state'),
+        addStatePanel: document.getElementById('add-state-panel'),
+        newStateUf: document.getElementById('new-state-uf'),
+        newStateName: document.getElementById('new-state-name'),
+        newStateUrl: document.getElementById('new-state-url'),
+        btnCancelAddState: document.getElementById('btn-cancel-add-state'),
+        btnSaveState: document.getElementById('btn-save-state'),
+
+        btnEditUrl: document.getElementById('btn-edit-url'),
+        editUrlPanel: document.getElementById('edit-url-panel'),
+        editUrlInput: document.getElementById('edit-url-input'),
+        btnCancelEditUrl: document.getElementById('btn-cancel-edit-url'),
+        btnSaveEditUrl: document.getElementById('btn-save-edit-url'),
+
+        searchForm: document.getElementById('search-form'),
+        inputProtocolo: document.getElementById('input-protocolo'),
+        inputChave: document.getElementById('input-chave'),
+        errProtocolo: document.getElementById('err-protocolo'),
+        errChave: document.getElementById('err-chave'),
+        btnClearForm: document.getElementById('btn-clear-form'),
+
+        btnPasteProtocolo: document.getElementById('btn-paste-protocolo'),
+        btnClearProtocolo: document.getElementById('btn-clear-protocolo'),
+        btnCopyProtocolo: document.getElementById('btn-copy-protocolo'),
+
+        btnPasteChave: document.getElementById('btn-paste-chave'),
+        btnClearChave: document.getElementById('btn-clear-chave'),
+        btnCopyChave: document.getElementById('btn-copy-chave'),
+
+        quickBar: document.getElementById('quick-bar'),
+        quickCopyProtocolo: document.getElementById('quick-copy-protocolo'),
+        quickCopyChave: document.getElementById('quick-copy-chave'),
+        quickValProtocolo: document.getElementById('quick-val-protocolo'),
+        quickValChave: document.getElementById('quick-val-chave'),
+        btnReopenCurrent: document.getElementById('btn-reopen-current'),
+
+        historyList: document.getElementById('history-list'),
+        btnClearHistory: document.getElementById('btn-clear-history'),
+        clearHistoryConfirm: document.getElementById('clear-history-confirm'),
+        btnConfirmClear: document.getElementById('btn-confirm-clear'),
+        btnCancelClear: document.getElementById('btn-cancel-clear'),
+
+        toastContainer: document.getElementById('toast-container')
+      };
+
+      /* ========================================================================
+         UTILITÁRIOS
+         ======================================================================== */
+      function loadJSON(key, fallback) {
+        try {
+          const raw = localStorage.getItem(key);
+          return raw ? JSON.parse(raw) : fallback;
+        } catch (e) {
+          return fallback;
+        }
+      }
+
+      function saveJSON(key, value) {
+        try {
+          localStorage.setItem(key, JSON.stringify(value));
+        } catch (e) {
+          showToast('Não foi possível salvar no armazenamento local.', 'error');
+        }
+      }
+
+      /**
+       * Copia texto para a área de transferência de forma compatível com
+       * arquivos locais (file://) e iframes usando execCommand('copy').
+       */
+      function copyToClipboard(text) {
+        if (!text) return false;
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.setAttribute('readonly', '');
+        textarea.style.position = 'fixed';
+        textarea.style.top = '-9999px';
+        textarea.style.left = '-9999px';
+        document.body.appendChild(textarea);
+        textarea.focus();
+        textarea.select();
+
+        let copied = false;
+        try {
+          copied = document.execCommand('copy');
+        } catch (err) {
+          copied = false;
+        }
+        document.body.removeChild(textarea);
+
+        if (!copied && navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).catch(() => {});
+          copied = true;
+        }
+        return copied;
+      }
+
+      /**
+       * Tenta colar texto da área de transferência no input alvo.
+       */
+      async function pasteIntoInput(inputEl) {
+        try {
+          if (navigator.clipboard && navigator.clipboard.readText) {
+            const text = await navigator.clipboard.readText();
+            if (text) {
+              inputEl.value = text.trim();
+              inputEl.dispatchEvent(new Event('input'));
+              showToast('Texto colado!', 'success');
+              return;
+            }
+          }
+        } catch (err) {
+          // Fallback silencioso para permissão bloqueada em file://
+        }
+        inputEl.focus();
+        showToast('Pressione Ctrl+V para colar no campo.');
+      }
+
+      /**
+       * Exibe notificação toast discreta e moderna.
+       */
+      function showToast(message, type = 'info') {
+        const toast = document.createElement('div');
+        toast.className = 'toast' + (type === 'error' ? ' toast-error' : type === 'success' ? ' toast-success' : '');
+        toast.textContent = message;
+        el.toastContainer.appendChild(toast);
+
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(8px)';
+          toast.style.transition = 'all 0.2s ease';
+          setTimeout(() => toast.remove(), 220);
+        }, 3600);
+      }
+
+      /**
+       * Abre o portal em uma janela lateral/popup otimizada para uso lado a lado.
+       */
+      function openPortalPopup(url) {
+        const screenW = window.screen.availWidth || 1280;
+        const screenH = window.screen.availHeight || 800;
+        const popupW = Math.max(540, Math.min(820, Math.floor(screenW * 0.52)));
+        const popupH = Math.max(620, Math.floor(screenH * 0.9));
+        const left = Math.max(0, screenW - popupW - 16);
+        const top = Math.max(0, Math.floor((screenH - popupH) / 2));
+
+        const features = `width=${popupW},height=${popupH},left=${left},top=${top},resizable=yes,scrollbars=yes,status=yes`;
+        const win = window.open(url, 'PortalJuntaComercial', features);
+        if (win) {
+          win.focus();
+        } else {
+          showToast('Popup bloqueado pelo navegador. Clique no link do portal acima.', 'error');
+        }
+      }
+
+      function getSelectedState() {
+        return states.find((s) => s.id === selectedStateId) || states[0];
+      }
+
+      function formatDateTime(isoString) {
+        try {
+          const date = new Date(isoString);
+          return date.toLocaleString('pt-BR', {
+            day: '2-digit',
+            month: '2-digit',
+            year: '2-digit',
+            hour: '2-digit',
+            minute: '2-digit'
+          });
+        } catch (e) {
+          return '';
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      /* ========================================================================
+         RENDERIZAÇÃO: ESTADOS E PORTAL
+         ======================================================================== */
+      function renderStates() {
+        el.stateSelect.innerHTML = '';
+        states.forEach((st) => {
+          const opt = document.createElement('option');
+          opt.value = st.id;
+          opt.textContent = `${st.uf} — ${st.name}`;
+          if (st.id === selectedStateId) opt.selected = true;
+          el.stateSelect.appendChild(opt);
+        });
+
+        const current = getSelectedState();
+        el.portalUrlDisplay.href = current.url;
+        el.portalUrlText.textContent = current.url;
+        el.customDeleteWrap.style.display = current.isDefault ? 'none' : 'block';
+      }
+
+      /* ========================================================================
+         RENDERIZAÇÃO: HISTÓRICO
+         ======================================================================== */
+      function renderHistory() {
+        if (historyItems.length === 0) {
+          el.historyList.innerHTML = `
+            <div class="history-empty">
+              Nenhuma consulta registrada ainda.<br/>
+              Preencha o Protocolo e a Chave Aleatória acima para começar.
+            </div>
+          `;
+          el.btnClearHistory.style.display = 'none';
+          return;
+        }
+
+        el.btnClearHistory.style.display = 'inline-flex';
+        el.historyList.innerHTML = '';
+
+        historyItems.forEach((item) => {
+          const statusClass =
+            item.status === 'atual'
+              ? 'status-atual'
+              : item.status === 'recente'
+              ? 'status-recente'
+              : 'status-pendente';
+
+          const card = document.createElement('article');
+          card.className = 'history-item';
+          card.dataset.id = item.id;
+
+          card.innerHTML = `
+            <div class="history-top">
+              <div class="history-meta">
+                <span class="uf-tag">${escapeHtml(item.uf)} — ${escapeHtml(item.juntaName)}</span>
+                <span class="history-time">${escapeHtml(formatDateTime(item.timestamp))}</span>
+              </div>
+              <div class="history-actions">
+                <button type="button" class="btn btn-secondary btn-sm" data-action="reopen" title="Reabrir portal">
+                  Reabrir portal
+                </button>
+                <button type="button" class="btn btn-danger-ghost btn-sm" data-action="remove" title="Remover item">
+                  Remover
+                </button>
+              </div>
+            </div>
+
+            <div class="history-codes">
+              <div class="code-box">
+                <div class="code-info">
+                  <span class="code-label">Protocolo</span>
+                  <span class="code-val">${escapeHtml(item.protocolo)}</span>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" data-action="copy-proto">Copiar</button>
+              </div>
+              <div class="code-box">
+                <div class="code-info">
+                  <span class="code-label">Chave Aleatória</span>
+                  <span class="code-val">${escapeHtml(item.chave)}</span>
+                </div>
+                <button type="button" class="btn btn-ghost btn-sm" data-action="copy-chave">Copiar</button>
+              </div>
+            </div>
+
+            <div class="history-controls">
+              <select class="status-select ${statusClass}" data-action="status" aria-label="Status do resultado">
+                <option value="pendente" ${item.status === 'pendente' ? 'selected' : ''}>Pendente</option>
+                <option value="atual" ${item.status === 'atual' ? 'selected' : ''}>Contrato Atual / Baixado</option>
+                <option value="recente" ${item.status === 'recente' ? 'selected' : ''}>Existe Mais Recente</option>
+              </select>
+              <input
+                type="text"
+                class="obs-input"
+                data-action="obs"
+                placeholder="Observação (ex: nome da empresa ou protocolo mais recente)"
+                value="${escapeHtml(item.obs || '')}"
+              />
+            </div>
+          `;
+
+          el.historyList.appendChild(card);
+        });
+      }
+
+      /* ========================================================================
+         EVENTOS: ESTADOS E LINKS
+         ======================================================================== */
+      el.stateSelect.addEventListener('change', () => {
+        selectedStateId = el.stateSelect.value;
+        localStorage.setItem(STORAGE_KEYS.SELECTED_STATE, selectedStateId);
+        el.editUrlPanel.classList.remove('open');
+        renderStates();
+      });
+
+      el.btnToggleAddState.addEventListener('click', () => {
+        el.editUrlPanel.classList.remove('open');
+        el.addStatePanel.classList.toggle('open');
+        if (el.addStatePanel.classList.contains('open')) {
+          el.newStateUf.focus();
+        }
+      });
+
+      el.btnCancelAddState.addEventListener('click', () => {
+        el.addStatePanel.classList.remove('open');
+        el.newStateUf.value = '';
+        el.newStateName.value = '';
+        el.newStateUrl.value = '';
+      });
+
+      el.btnSaveState.addEventListener('click', () => {
+        const uf = el.newStateUf.value.trim().toUpperCase();
+        const name = el.newStateName.value.trim();
+        let url = el.newStateUrl.value.trim();
+
+        if (!uf || !name || !url) {
+          showToast('Preencha Sigla, Nome da Junta e Link do Portal.', 'error');
+          return;
+        }
+        if (!/^https?:\/\//i.test(url)) {
+          url = 'https://' + url;
+        }
+
+        const newState = {
+          id: 'custom-' + Date.now(),
+          uf,
+          name,
+          url,
+          isDefault: false
+        };
+
+        states.push(newState);
+        selectedStateId = newState.id;
+        saveJSON(STORAGE_KEYS.STATES, states);
+        localStorage.setItem(STORAGE_KEYS.SELECTED_STATE, selectedStateId);
+
+        el.newStateUf.value = '';
+        el.newStateName.value = '';
+        el.newStateUrl.value = '';
+        el.addStatePanel.classList.remove('open');
+        renderStates();
+        showToast(`${uf} — ${name} adicionado com sucesso!`, 'success');
+      });
+
+      el.btnDeleteState.addEventListener('click', () => {
+        const current = getSelectedState();
+        if (current.isDefault) return;
+        states = states.filter((s) => s.id !== current.id);
+        selectedStateId = states[0].id;
+        saveJSON(STORAGE_KEYS.STATES, states);
+        localStorage.setItem(STORAGE_KEYS.SELECTED_STATE, selectedStateId);
+        renderStates();
+        showToast(`Estado ${current.uf} — ${current.name} removido.`);
+      });
+
+      // Edição rápida de URL
+      el.btnEditUrl.addEventListener('click', () => {
+        el.addStatePanel.classList.remove('open');
+        const current = getSelectedState();
+        el.editUrlInput.value = current.url;
+        el.editUrlPanel.classList.toggle('open');
+        if (el.editUrlPanel.classList.contains('open')) {
+          el.editUrlInput.focus();
+        }
+      });
+
+      el.btnCancelEditUrl.addEventListener('click', () => {
+        el.editUrlPanel.classList.remove('open');
+      });
+
+      el.btnSaveEditUrl.addEventListener('click', () => {
+        let url = el.editUrlInput.value.trim();
+        if (!url) {
+          showToast('Informe um link válido.', 'error');
+          return;
+        }
+        if (!/^https?:\/\//i.test(url)) {
+          url = 'https://' + url;
+        }
+        const current = getSelectedState();
+        current.url = url;
+        saveJSON(STORAGE_KEYS.STATES, states);
+        el.editUrlPanel.classList.remove('open');
+        renderStates();
+        showToast('Link do portal atualizado!', 'success');
+      });
+
+      /* ========================================================================
+         EVENTOS: FORMULÁRIO DE PESQUISA
+         ======================================================================== */
+      el.inputProtocolo.addEventListener('input', () => el.errProtocolo.classList.remove('visible'));
+      el.inputChave.addEventListener('input', () => el.errChave.classList.remove('visible'));
+
+      el.btnPasteProtocolo.addEventListener('click', () => pasteIntoInput(el.inputProtocolo));
+      el.btnClearProtocolo.addEventListener('click', () => {
+        el.inputProtocolo.value = '';
+        el.inputProtocolo.focus();
+      });
+      el.btnCopyProtocolo.addEventListener('click', () => {
+        const val = el.inputProtocolo.value.trim();
+        if (!val) return showToast('Campo de Protocolo está vazio.', 'error');
+        copyToClipboard(val);
+        showToast('Protocolo copiado!', 'success');
+      });
+
+      el.btnPasteChave.addEventListener('click', () => pasteIntoInput(el.inputChave));
+      el.btnClearChave.addEventListener('click', () => {
+        el.inputChave.value = '';
+        el.inputChave.focus();
+      });
+      el.btnCopyChave.addEventListener('click', () => {
+        const val = el.inputChave.value.trim();
+        if (!val) return showToast('Campo de Chave Aleatória está vazio.', 'error');
+        copyToClipboard(val);
+        showToast('Chave Aleatória copiada!', 'success');
+      });
+
+      el.btnClearForm.addEventListener('click', () => {
+        el.inputProtocolo.value = '';
+        el.inputChave.value = '';
+        el.errProtocolo.classList.remove('visible');
+        el.errChave.classList.remove('visible');
+        el.inputProtocolo.focus();
+      });
+
+      el.searchForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+
+        const protocolo = el.inputProtocolo.value.trim();
+        const chave = el.inputChave.value.trim();
+        let hasError = false;
+
+        if (!protocolo) {
+          el.errProtocolo.classList.add('visible');
+          hasError = true;
+        }
+        if (!chave) {
+          el.errChave.classList.add('visible');
+          hasError = true;
+        }
+
+        if (hasError) {
+          showToast('Preencha o Número de Protocolo e a Chave Aleatória.', 'error');
+          return;
+        }
+
+        const current = getSelectedState();
+
+        // 1. Copia o Número de Protocolo automaticamente
+        copyToClipboard(protocolo);
+        showToast('Protocolo copiado! Cole no portal e depois clique em Copiar Chave', 'success');
+
+        // 2. Atualiza e exibe a barra de acesso rápido pós-clique
+        activeSearch = {
+          protocolo,
+          chave,
+          url: current.url
+        };
+        el.quickValProtocolo.textContent = protocolo;
+        el.quickValChave.textContent = chave;
+        el.quickBar.classList.add('visible');
+
+        // 3. Registra no histórico (no topo)
+        const newEntry = {
+          id: 'hist-' + Date.now(),
+          uf: current.uf,
+          juntaName: current.name,
+          url: current.url,
+          protocolo,
+          chave,
+          timestamp: new Date().toISOString(),
+          status: 'pendente',
+          obs: ''
+        };
+
+        historyItems.unshift(newEntry);
+        // Limita a 100 registros recentes para manter o localStorage leve
+        if (historyItems.length > 100) {
+          historyItems = historyItems.slice(0, 100);
+        }
+        saveJSON(STORAGE_KEYS.HISTORY, historyItems);
+        renderHistory();
+
+        // 4. Abre o portal em janela lateral otimizada
+        openPortalPopup(current.url);
+      });
+
+      // Botões da barra de acesso rápido
+      el.quickCopyProtocolo.addEventListener('click', () => {
+        if (!activeSearch) return;
+        copyToClipboard(activeSearch.protocolo);
+        showToast('1. Protocolo copiado! Cole no portal.', 'success');
+      });
+
+      el.quickCopyChave.addEventListener('click', () => {
+        if (!activeSearch) return;
+        copyToClipboard(activeSearch.chave);
+        showToast('2. Chave Aleatória copiada! Cole no portal.', 'success');
+      });
+
+      el.btnReopenCurrent.addEventListener('click', () => {
+        if (!activeSearch) return;
+        openPortalPopup(activeSearch.url);
+      });
+
+      /* ========================================================================
+         EVENTOS: HISTÓRICO (DELEGAÇÃO)
+         ======================================================================== */
+      el.historyList.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+
+        const card = btn.closest('.history-item');
+        if (!card) return;
+
+        const item = historyItems.find((h) => h.id === card.dataset.id);
+        if (!item) return;
+
+        const action = btn.dataset.action;
+
+        if (action === 'copy-proto') {
+          copyToClipboard(item.protocolo);
+          showToast('Protocolo copiado!', 'success');
+        } else if (action === 'copy-chave') {
+          copyToClipboard(item.chave);
+          showToast('Chave Aleatória copiada!', 'success');
+        } else if (action === 'reopen') {
+          copyToClipboard(item.protocolo);
+          activeSearch = { protocolo: item.protocolo, chave: item.chave, url: item.url };
+          el.quickValProtocolo.textContent = item.protocolo;
+          el.quickValChave.textContent = item.chave;
+          el.quickBar.classList.add('visible');
+          showToast('Protocolo copiado! Reabrindo portal...', 'success');
+          openPortalPopup(item.url);
+        } else if (action === 'remove') {
+          historyItems = historyItems.filter((h) => h.id !== item.id);
+          saveJSON(STORAGE_KEYS.HISTORY, historyItems);
+          renderHistory();
+          showToast('Item removido do histórico.');
+        }
+      });
+
+      el.historyList.addEventListener('change', (e) => {
+        const select = e.target.closest('select[data-action="status"]');
+        if (!select) return;
+
+        const card = select.closest('.history-item');
+        const item = historyItems.find((h) => h.id === card.dataset.id);
+        if (!item) return;
+
+        item.status = select.value;
+        saveJSON(STORAGE_KEYS.HISTORY, historyItems);
+
+        select.classList.remove('status-pendente', 'status-atual', 'status-recente');
+        if (item.status === 'atual') select.classList.add('status-atual');
+        else if (item.status === 'recente') select.classList.add('status-recente');
+        else select.classList.add('status-pendente');
+      });
+
+      el.historyList.addEventListener('input', (e) => {
+        const input = e.target.closest('input[data-action="obs"]');
+        if (!input) return;
+
+        const card = input.closest('.history-item');
+        const item = historyItems.find((h) => h.id === card.dataset.id);
+        if (!item) return;
+
+        item.obs = input.value;
+        saveJSON(STORAGE_KEYS.HISTORY, historyItems);
+      });
+
+      // Limpar histórico com confirmação inline
+      el.btnClearHistory.addEventListener('click', () => {
+        el.clearHistoryConfirm.classList.add('open');
+      });
+
+      el.btnCancelClear.addEventListener('click', () => {
+        el.clearHistoryConfirm.classList.remove('open');
+      });
+
+      el.btnConfirmClear.addEventListener('click', () => {
+        historyItems = [];
+        saveJSON(STORAGE_KEYS.HISTORY, historyItems);
+        el.clearHistoryConfirm.classList.remove('open');
+        renderHistory();
+        showToast('Histórico limpo.');
+      });
+
+      /* ========================================================================
+         INICIALIZAÇÃO
+         ======================================================================== */
+      renderStates();
+      renderHistory();
+    })();
+  </script>
+</body>
+</html>
